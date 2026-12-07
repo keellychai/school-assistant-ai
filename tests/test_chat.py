@@ -365,3 +365,31 @@ def test_sign_in_page_uses_branding(client):
     db.session.get(SystemSetting, "app.name").value = "Sekolah Pintar"
     db.session.commit()
     assert b"Sekolah Pintar" in client.get("/auth/login").data
+
+
+def test_chat_feedback_and_delete_session(user_client):
+    sent = user_client.post("/api/chat/messages", json={"message": "Hello"})
+    assert sent.status_code == 201
+    payload = sent.get_json()
+    session_id = payload["session_id"]
+    msg_id = payload["reply"]["id"]
+
+    up = user_client.post(f"/api/chat/messages/{msg_id}/feedback", json={"feedback": "up"})
+    assert up.status_code == 200
+    assert up.get_json()["feedback"] == "up"
+
+    cleared = user_client.post(f"/api/chat/messages/{msg_id}/feedback", json={"feedback": None})
+    assert cleared.status_code == 200
+    assert cleared.get_json()["feedback"] is None
+
+    deleted = user_client.delete(f"/api/chat/sessions/{session_id}")
+    assert deleted.status_code == 204
+    assert user_client.get(f"/api/chat/sessions/{session_id}").status_code == 404
+
+
+def test_cron_notifications_endpoint(app, client):
+    app.config["CRON_SECRET"] = "cron-secret-123"
+    assert client.get("/api/cron/notifications").status_code == 401
+    ok = client.get("/api/cron/notifications", headers={"Authorization": "Bearer cron-secret-123"})
+    assert ok.status_code == 200
+    assert ok.get_json()["ok"] is True

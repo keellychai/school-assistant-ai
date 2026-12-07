@@ -247,3 +247,47 @@ def test_login_without_csrf_token_is_rejected(app, client, make_user):
     response = login(client, user.email)
     assert response.status_code == 400
     assert db.session.get(User, user.id).last_login_at is None
+
+
+# --- Self-registration & password reset ---------------------------------------
+
+def test_register_requires_valid_access_code_and_creates_student(client):
+    bad = client.post("/auth/register", data={
+        "full_name": "Budi Santoso",
+        "email": "budi@school.test",
+        "access_code": "SALAH",
+        "password": "Password123!",
+        "confirm_password": "Password123!",
+    })
+    assert bad.status_code == 200
+    assert db.session.scalar(select(User).where(User.email == "budi@school.test")) is None
+
+    ok = client.post("/auth/register", data={
+        "full_name": "Budi Santoso",
+        "email": "budi@school.test",
+        "access_code": "SISWA2026",
+        "password": "Password123!",
+        "confirm_password": "Password123!",
+    })
+    assert ok.status_code == 302
+    created = db.session.scalar(select(User).where(User.email == "budi@school.test"))
+    assert created is not None
+    assert created.role.name == "user"
+
+
+def test_forgot_and_reset_password_flow(client, make_user):
+    from app.auth.routes import _reset_serializer
+    user = make_user("user")
+    res = client.post("/auth/forgot-password", data={"email": user.email})
+    assert res.status_code == 302
+
+    token = _reset_serializer().dumps({"uid": user.id, "tok": user.session_token})
+    page = client.get(f"/auth/reset-password/{token}")
+    assert page.status_code == 200
+
+    reset = client.post(f"/auth/reset-password/{token}", data={
+        "password": "NewPassword123!",
+        "confirm_password": "NewPassword123!",
+    })
+    assert reset.status_code == 302
+    assert db.session.get(User, user.id).check_password("NewPassword123!")

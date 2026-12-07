@@ -1,15 +1,16 @@
 {% extends "app_base.html" %}
 
-{% block title %}AI Assistant{% endblock %}
-{% block breadcrumb %}AI Assistant{% endblock %}
+{% set is_id = branding.language == 'id' %}
+{% block title %}{{ 'Asisten AI' if is_id else 'AI Assistant' }}{% endblock %}
+{% block breadcrumb %}{{ 'Asisten AI' if is_id else 'AI Assistant' }}{% endblock %}
 {% block body_class %}chat-body{% endblock %}
 
 {% block content %}
 <div class="chat-layout" id="chat-layout">
-    <aside class="chat-history" id="chat-history" aria-label="Your conversations" hidden>
+    <aside class="chat-history" id="chat-history" aria-label="{{ 'Riwayat percakapan' if is_id else 'Your conversations' }}" hidden>
         <div class="chat-history-head">
-            <strong>Conversations</strong>
-            <button class="new-chat-button" type="button" data-new-chat>+ New</button>
+            <strong>{{ 'Percakapan' if is_id else 'Conversations' }}</strong>
+            <button class="new-chat-button" type="button" data-new-chat>{{ '+ Baru' if is_id else '+ New' }}</button>
         </div>
         <ul class="chat-history-list" id="history-list"></ul>
     </aside>
@@ -18,22 +19,31 @@
         <div class="chat-status">
             <div class="chat-bot-icon" id="bot-avatar" aria-hidden="true"></div>
             <div>
-                <strong id="bot-name">Assistant</strong>
+                <strong id="bot-name">{{ 'Asisten' if is_id else 'Assistant' }}</strong>
                 <span><i></i> Online</span>
             </div>
-            <button type="button" class="clear-button history-toggle" id="history-toggle" aria-controls="chat-history" aria-expanded="false" hidden>History</button>
-            <button type="button" class="clear-button" data-new-chat>New conversation</button>
+            <button type="button" class="clear-button history-toggle" id="history-toggle" aria-controls="chat-history" aria-expanded="false" hidden>{{ 'Riwayat' if is_id else 'History' }}</button>
+            <button type="button" class="clear-button" data-new-chat>{{ 'Percakapan baru' if is_id else 'New conversation' }}</button>
         </div>
 
         <div id="chat-messages" class="chat-messages" aria-live="polite" aria-busy="true">
-            <div class="chat-loading">Loading…</div>
+            <div class="chat-loading">{{ 'Memuat…' if is_id else 'Loading…' }}</div>
+        </div>
+
+        <div id="question-picker" class="question-picker" role="region" aria-label="{{ 'Pilih pertanyaan' if is_id else 'Browse questions' }}" hidden>
+            <div class="picker-head">
+                <input type="search" id="picker-search" class="picker-search" placeholder="{{ 'Cari pertanyaan…' if is_id else 'Search questions…' }}" autocomplete="off">
+                <button type="button" id="picker-close" class="picker-close" aria-label="{{ 'Tutup daftar pertanyaan' if is_id else 'Close questions' }}">✕</button>
+            </div>
+            <div id="picker-list" class="picker-list"></div>
         </div>
 
         <form id="chat-form" class="chat-input-area" novalidate>
-            <label class="sr-only" for="question-input">Your question</label>
-            <textarea id="question-input" rows="1" maxlength="500" placeholder="Ask about school information…" autocomplete="off"></textarea>
-            <button type="submit" id="send-button" class="send-button" aria-label="Send">↑</button>
-            <div class="input-disclaimer"><span id="char-count"></span>Answers come from the school's information. Check important details with school staff.</div>
+            <button type="button" id="picker-toggle" class="picker-button" aria-controls="question-picker" aria-expanded="false" hidden>{{ 'Pilih pertanyaan' if is_id else 'Questions' }}</button>
+            <label class="sr-only" for="question-input">{{ 'Pertanyaan Anda' if is_id else 'Your question' }}</label>
+            <textarea id="question-input" rows="1" maxlength="500" placeholder="{{ 'Tanyakan informasi sekolah…' if is_id else 'Ask about school information…' }}" autocomplete="off"></textarea>
+            <button type="submit" id="send-button" class="send-button" aria-label="{{ 'Kirim' if is_id else 'Send' }}">↑</button>
+            <div class="input-disclaimer"><span id="char-count"></span>{{ 'Jawaban berasal dari informasi resmi sekolah. Pastikan detail penting dengan staf sekolah.' if is_id else "Answers come from the school's information. Check important details with school staff." }}</div>
         </form>
     </section>
 </div>

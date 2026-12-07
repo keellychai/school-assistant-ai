@@ -3,6 +3,7 @@
 import os
 
 from flask import Flask, jsonify, render_template, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .config import CONFIGS, INSTANCE_DIR
 from .extensions import csrf, db, limiter, login_manager, migrate
@@ -15,6 +16,9 @@ def create_app(config_name=None):
 
     app = Flask(__name__, instance_path=str(INSTANCE_DIR), instance_relative_config=True)
     app.config.from_object(CONFIGS[config_name])
+
+    if os.getenv("VERCEL") or config_name == "production":
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     if not app.config.get("SECRET_KEY"):
         raise RuntimeError(

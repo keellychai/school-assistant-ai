@@ -3,10 +3,14 @@
 The pages are shells; their data comes from /api/chat/* and /api/me/*.
 """
 
-from flask import abort, redirect, render_template, send_from_directory, url_for
+import hmac
+import os
+
+from flask import abort, current_app, jsonify, redirect, render_template, request, send_from_directory, url_for
 from flask_login import current_user, login_required
 
 from ..auth.security import home_url_for
+from ..services.notifications import dispatch_due
 from ..services.uploads import FILENAME_RE, PUBLIC_KINDS, upload_dir
 from . import bp
 
@@ -39,3 +43,16 @@ def dashboard():
 @login_required
 def chatbot():
     return render_template("chatbot.html")
+
+
+@bp.route("/api/cron/notifications")
+def cron_notifications():
+    """Vercel Cron endpoint to dispatch scheduled announcements and event reminders."""
+    secret = current_app.config.get("CRON_SECRET") or os.environ.get("CRON_SECRET", "")
+    if secret:
+        auth = request.headers.get("Authorization", "")
+        expected = f"Bearer {secret}"
+        if not hmac.compare_digest(auth, expected):
+            return jsonify({"error": "Unauthorized"}), 401
+    stats = dispatch_due()
+    return jsonify({"ok": True, "stats": stats})

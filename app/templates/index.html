@@ -50,17 +50,25 @@
                     <p class="field-error">Please enter your email and password.</p>
                 {% endif %}
 
-                <label class="checkbox-label" for="remember">
-                    {{ form.remember(id="remember") }} Keep me signed in
-                </label>
+                <div class="auth-row">
+                    <label class="checkbox-label" for="remember">
+                        {{ form.remember(id="remember") }} {{ "Tetap masuk" if branding.language == "id" else "Keep me signed in" }}
+                    </label>
+                    <a class="auth-link" href="{{ url_for('auth.forgot_password') }}">{{ "Lupa kata sandi?" if branding.language == "id" else "Forgot password?" }}</a>
+                </div>
 
                 <button class="primary-button full-button" type="submit">
-                    Sign in <span>→</span>
+                    {{ "Masuk" if branding.language == "id" else "Sign in" }} <span>→</span>
                 </button>
             </form>
 
             <p class="demo-note">
-                Accounts are created by an administrator.
+                {% if registration_enabled %}
+                    {{ "Belum punya akun?" if branding.language == "id" else "Don't have an account?" }}
+                    <a class="auth-link" href="{{ url_for('auth.register') }}">{{ "Daftar sekarang" if branding.language == "id" else "Create account" }}</a>
+                {% else %}
+                    {{ "Akun dibuat oleh administrator." if branding.language == "id" else "Accounts are created by an administrator." }}
+                {% endif %}
             </p>
         </section>
     </main>

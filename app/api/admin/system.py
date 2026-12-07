@@ -76,6 +76,7 @@ def get_settings():
         "options": {
             "theme_modes": ss.THEME_MODES,
             "languages": ss.LANGUAGES,
+            "registration_modes": ss.REGISTRATION_MODES,
             "timezones": ss.timezones(),
             "limits": {field: {"min": ss.SECURITY_LIMITS[key][1], "max": ss.SECURITY_LIMITS[key][2],
                                "default": ss.SECURITY_LIMITS[key][0]}
@@ -96,7 +97,12 @@ def update_general():
 @permission_required(SECURITY)
 def update_security():
     data = parse_body(SystemSecurityIn)
-    changed = _save(ss.SECURITY_FIELDS, data.model_dump(), "security")
+    raw = data.model_dump()
+    fields = dict(ss.SECURITY_FIELDS)
+    for field, key in ss.REGISTRATION_FIELDS.items():
+        if raw.get(field) is not None:
+            fields[field] = key
+    changed = _save(fields, raw, "security")
     return jsonify({**_payload(), "changed": changed})
 
 

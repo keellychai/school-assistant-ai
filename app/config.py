@@ -11,7 +11,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-INSTANCE_DIR = BASE_DIR / "instance"
+INSTANCE_DIR = Path("/tmp/schoolsync_instance") if os.getenv("VERCEL") else BASE_DIR / "instance"
 
 # Load .env before the Config classes below read os.environ. (The `flask` CLI loads
 # it on its own, but `python run.py` and scripts don't.) Real env vars take priority.
@@ -19,7 +19,7 @@ load_dotenv(BASE_DIR / ".env")
 
 
 def _database_url():
-    url = os.getenv("DATABASE_URL", "").strip()
+    url = (os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or "").strip()
     if not url:
         return f"sqlite:///{(INSTANCE_DIR / 'schoolsync.db').as_posix()}"
     # Supabase / Heroku style URLs use the old "postgres://" scheme.
@@ -41,7 +41,15 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY")
 
     SQLALCHEMY_DATABASE_URI = _database_url()
-    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {
+            "pool_pre_ping": True,
+            "pool_recycle": 300,
+            "connect_args": {"prepare_threshold": None},
+        }
+        if SQLALCHEMY_DATABASE_URI.startswith("postgresql")
+        else {"pool_pre_ping": True}
+    )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # Sessions & cookies

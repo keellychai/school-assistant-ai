@@ -5,7 +5,7 @@ errors can be shown next to the right input.
 """
 
 import re
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
@@ -709,6 +709,15 @@ class SystemSecurityIn(Strict):
     max_failed_logins: _bounded("security.max_failed_logins")
     lockout_minutes: _bounded("security.lockout_minutes")
     password_min_length: _bounded("security.password_min_length")
+    registration_mode: Literal["off", "code", "open"] | None = None
+    registration_access_code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)] | None = None
+    registration_allowed_domain: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
+
+    @model_validator(mode="after")
+    def _check_registration(self):
+        if self.registration_mode == "code" and self.registration_access_code is not None and not self.registration_access_code:
+            raise ValueError("Enter a school access code when registration requires a code.")
+        return self
 
 
 # --- My profile -------------------------------------------------------------------------

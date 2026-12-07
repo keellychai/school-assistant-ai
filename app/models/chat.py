@@ -40,6 +40,10 @@ class ChatMessage(db.Model):
             "resolved_by IS NULL OR resolved_by IN ('configured', 'knowledge', 'ai', 'fallback')",
             name="valid_resolved_by",
         ),
+        sa.CheckConstraint(
+            "feedback IS NULL OR feedback IN ('up', 'down')",
+            name="valid_feedback",
+        ),
         sa.CheckConstraint("confidence IS NULL OR (confidence >= 0 AND confidence <= 1)", name="confidence_range"),
         sa.Index("ix_chat_messages_resolved_by_created_at", "resolved_by", "created_at"),
         sa.Index("ix_chat_messages_needs_review_created_at", "needs_review", "created_at"),
@@ -59,6 +63,7 @@ class ChatMessage(db.Model):
         sa.ForeignKey("knowledge_entries.id", ondelete="SET NULL")
     )
     confidence: Mapped[float | None] = mapped_column()
+    feedback: Mapped[str | None] = mapped_column(sa.String(10))
     needs_review: Mapped[bool] = mapped_column(default=False, server_default=sa.false())
     reviewed_at: Mapped[datetime | None] = mapped_column(sa.DateTime)
     created_at: Mapped[datetime] = mapped_column(sa.DateTime, default=utcnow, server_default=sa.func.now())

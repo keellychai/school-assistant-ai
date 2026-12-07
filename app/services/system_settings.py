@@ -21,6 +21,11 @@ LANGUAGES = [
     {"id": "id", "label": "Bahasa Indonesia", "locale": "id-ID"},
     {"id": "en", "label": "English", "locale": "en-GB"},
 ]
+REGISTRATION_MODES = [
+    {"id": "off", "label": "Off (admin creates accounts)"},
+    {"id": "code", "label": "School access code (recommended for students)"},
+    {"id": "open", "label": "Open self-registration"},
+]
 
 # Numeric security settings: (default, minimum, maximum).
 SECURITY_LIMITS = {
@@ -38,6 +43,9 @@ DEFAULTS = {
     "theme.primary_color": "#4f63df",
     "locale.default_language": "id",
     "locale.timezone": DEFAULT_TIMEZONE,
+    "registration.mode": "code",
+    "registration.access_code": "SISWA2026",
+    "registration.allowed_domain": "",
     **{key: limits[0] for key, limits in SECURITY_LIMITS.items()},
 }
 
@@ -56,7 +64,12 @@ SECURITY_FIELDS = {
     "lockout_minutes": "security.lockout_minutes",
     "password_min_length": "security.password_min_length",
 }
-ALL_FIELDS = {**GENERAL_FIELDS, **SECURITY_FIELDS}
+REGISTRATION_FIELDS = {
+    "registration_mode": "registration.mode",
+    "registration_access_code": "registration.access_code",
+    "registration_allowed_domain": "registration.allowed_domain",
+}
+ALL_FIELDS = {**GENERAL_FIELDS, **SECURITY_FIELDS, **REGISTRATION_FIELDS}
 
 _TIMEZONES = None
 

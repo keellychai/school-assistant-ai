@@ -112,6 +112,24 @@
                     </div>
                 </div>
                 <p class="hint" id="security-summary"></p>
+                <hr style="border: 0; border-top: 1px solid var(--border); margin: 16px 0;">
+                <div class="field">
+                    <label for="s-reg-mode">Student self-registration</label>
+                    <select class="select" id="s-reg-mode" name="registration_mode"></select>
+                    <p class="hint">Using a school access code lets students create their own accounts instantly without manual admin approval, while blocking outsiders.</p>
+                </div>
+                <div class="field-row">
+                    <div class="field" id="s-reg-code-field">
+                        <label for="s-reg-code">School access code</label>
+                        <input class="input" id="s-reg-code" name="registration_access_code" maxlength="64" placeholder="e.g. SISWA2026" autocomplete="off">
+                        <p class="hint">Share this code with students so they can register.</p>
+                    </div>
+                    <div class="field" id="s-reg-domain-field">
+                        <label for="s-reg-domain">Allowed email domain (optional)</label>
+                        <input class="input" id="s-reg-domain" name="registration_allowed_domain" maxlength="120" placeholder="e.g. sekolah.sch.id">
+                        <p class="hint">Leave blank to allow any email address.</p>
+                    </div>
+                </div>
             </fieldset>
             {% if can_security %}
             <div class="card-footer">
@@ -240,6 +258,10 @@
             input.min = limit.min; input.max = limit.max;
             input.value = s[name];
         }
+        security.elements.registration_mode.value = s.registration_mode || "code";
+        security.elements.registration_access_code.value = s.registration_access_code ?? "";
+        security.elements.registration_allowed_domain.value = s.registration_allowed_domain ?? "";
+        syncRegistrationFields();
         updatePreview();
         updateSecuritySummary();
         renderSaved();
@@ -272,7 +294,14 @@
         if (event.target.id === "logo-file") return;
         setDirty(general, true); updatePreview();
     });
+    function syncRegistrationFields() {
+        const mode = security.elements.registration_mode.value;
+        $("s-reg-code-field").hidden = mode !== "code";
+        $("s-reg-domain-field").hidden = mode === "off";
+    }
+
     security.addEventListener("input", () => { setDirty(security, true); updateSecuritySummary(); });
+    security.addEventListener("change", () => { syncRegistrationFields(); setDirty(security, true); });
 
     general.addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -292,6 +321,9 @@
         const result = await save(security, "/api/admin/settings/security", {
             session_timeout_minutes: number("session_timeout_minutes"), max_failed_logins: number("max_failed_logins"),
             lockout_minutes: number("lockout_minutes"), password_min_length: number("password_min_length"),
+            registration_mode: v.registration_mode.value,
+            registration_access_code: v.registration_access_code.value.trim(),
+            registration_allowed_domain: v.registration_allowed_domain.value.trim().toLowerCase(),
         }, "Security settings saved.");
         if (result) { fill(); }
     });
@@ -329,6 +361,7 @@
         fillSelect(general.elements.theme_mode, options.theme_modes, { label: "label" });
         fillSelect(general.elements.default_language, options.languages, { label: "label" });
         fillSelect(general.elements.timezone, options.timezones.map((tz) => ({ id: tz, label: tz.replaceAll("_", " ") })), { label: "label" });
+        fillSelect(security.elements.registration_mode, options.registration_modes, { label: "label" });
         fill();
         setDirty(general, false);
         setDirty(security, false);

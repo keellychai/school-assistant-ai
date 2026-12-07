@@ -9,7 +9,7 @@ from flask import Blueprint, jsonify, request
 from flask_login import current_user, login_required
 from pydantic import Field, StringConstraints
 from sqlalchemy import func, select
-from typing import Annotated
+from typing import Annotated, Literal
 
 from ..extensions import db, limiter
 from ..models import AssistantSettings, ChatMessage, ChatSession, ConfiguredQuestion, QuestionCategory
@@ -32,6 +32,10 @@ class MessageIn(Strict):
     question_id: Annotated[int, Field(ge=1)] | None = None  # set when a suggestion/follow-up button was clicked
 
 
+class FeedbackIn(Strict):
+    feedback: Literal["up", "down"] | None = None
+
+
 @bp.before_request
 @login_required
 def _require_login():
@@ -50,6 +54,28 @@ def suggested_questions():
                QuestionCategory.is_enabled.is_(True))
         .order_by(ConfiguredQuestion.display_order, ConfiguredQuestion.id)).all()
     return [{"id": q.id, "text": q.text} for q in rows if q.active_answer is not None]
+
+
+def configured_question_catalog():
+    """All enabled configured questions with an active answer, grouped by enabled category."""
+    categories = db.session.scalars(
+        select(QuestionCategory)
+        .where(QuestionCategory.is_enabled.is_(True))
+        .order_by(QuestionCategory.display_order, QuestionCategory.id)
+    ).all()
+    questions = db.session.scalars(
+        select(ConfiguredQuestion).join(ConfiguredQuestion.category)
+        .where(ConfiguredQuestion.is_enabled.is_(True), QuestionCategory.is_enabled.is_(True))
+        .order_by(ConfiguredQuestion.display_order, ConfiguredQuestion.id)
+    ).all()
+    by_category = {}
+    for q in questions:
+        if q.active_answer is not None:
+            by_category.setdefault(q.category_id, []).append({"id": q.id, "text": q.text})
+    return [
+        {"id": c.id, "name": c.name, "questions": by_category[c.id]}
+        for c in categories if c.id in by_category
+    ]
 
 
 def message_json(message, features):
@@ -71,7 +97,8 @@ def message_json(message, features):
         source = {"type": "ai", "title": "AI-generated from school information"}
 
     return {**data, "html": render_markdown(message.content), "resolved_by": message.resolved_by,
-            "needs_review": message.needs_review, "links": links, "follow_ups": follow_ups, "source": source}
+            "needs_review": message.needs_review, "feedback": message.feedback,
+            "links": links, "follow_ups": follow_ups, "source": source}
 
 
 def _own_session(public_id):
@@ -101,6 +128,7 @@ def config():
         },
         "features": {k: features[k] for k in ("suggested_questions", "follow_up_buttons", "show_sources", "chat_history")},
         "suggested": suggested_questions() if features["suggested_questions"] else [],
+        "categories": configured_question_catalog(),
         "max_length": MAX_MESSAGE_LENGTH,
     })
 
@@ -131,6 +159,38 @@ def get_session(public_id):
                                   .order_by(ChatMessage.created_at, ChatMessage.id)).all()
     return jsonify({"id": session.public_id, "title": _session_title(session.id),
                     "messages": [message_json(m, features) for m in messages]})
+
+
+@bp.delete("/sessions/<public_id>")
+def delete_session(public_id):
+    _, features = _settings()
+    if not features["chat_history"]:
+        raise ApiError("Chat history is turned off.", 404)
+    session = _own_session(public_id)
+    db.session.delete(session)
+    db.session.commit()
+    return "", 204
+
+
+@bp.post("/messages/<int:message_id>/feedback")
+def rate_message(message_id):
+    data = parse_body(FeedbackIn)
+    message = db.session.scalar(
+        select(ChatMessage)
+        .join(ChatSession, ChatMessage.session_id == ChatSession.id)
+        .where(
+            ChatMessage.id == message_id,
+            ChatMessage.role == "assistant",
+            ChatSession.user_id == current_user.id,
+        )
+    )
+    if message is None:
+        raise ApiError("Message not found.", 404)
+    message.feedback = data.feedback
+    if data.feedback == "down" and not message.needs_review:
+        message.needs_review = True
+    db.session.commit()
+    return jsonify({"id": message.id, "feedback": message.feedback})
 
 
 @bp.post("/messages")

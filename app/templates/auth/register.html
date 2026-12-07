@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="{{ branding.language }}" style="--blue: {{ branding.primary_color }};">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ "Daftar Akun" if branding.language == "id" else "Create account" }} | {{ branding.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-page">
+    <main class="login-container">
+        <section class="login-brand">
+            {% if branding.logo_url %}
+                <img class="brand-icon brand-logo" src="{{ branding.logo_url }}" alt="">
+            {% else %}
+                <div class="brand-icon" aria-hidden="true">{{ branding.name[:1] }}</div>
+            {% endif %}
+            <p class="eyebrow">SCHOOL INFORMATION PLATFORM</p>
+            <h1>{{ branding.name }}</h1>
+            <p class="login-description">
+                {{ branding.tagline or "Your intelligent assistant for school information, schedules, announcements, and administration." }}
+            </p>
+            <div class="login-note">
+                <span class="status-dot"></span>
+                {{ "Pendaftaran siswa mandiri dengan kode sekolah" if branding.language == "id" else "Self-registration protected by school access code" }}
+            </div>
+        </section>
+
+        <section class="login-card">
+            <p class="eyebrow">{{ "PENDAFTARAN AKUN" if branding.language == "id" else "GET STARTED" }}</p>
+            <h2>{{ "Buat akun baru" if branding.language == "id" else "Create your account" }}</h2>
+            <p class="muted">{{ "Langsung aktif untuk mengakses AI Assistant dan jadwal sekolah." if branding.language == "id" else "Instant access to AI Assistant and school schedules." }}</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="form-alert form-alert-{{ category }}" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="post" action="{{ url_for('auth.register') }}" novalidate>
+                {{ form.hidden_tag() }}
+
+                <label for="full_name">{{ "Nama lengkap" if branding.language == "id" else "Full name" }}</label>
+                {{ form.full_name(id="full_name", placeholder="Nama lengkap Anda", autocomplete="name", required=true, autofocus=true) }}
+
+                <label for="email">{{ "Alamat email" if branding.language == "id" else "Email address" }}</label>
+                {{ form.email(id="email", placeholder=("nama@" + allowed_domain if allowed_domain else "siswa@sekolah.sch.id"), autocomplete="email", required=true) }}
+                {% if allowed_domain %}
+                    <p class="field-hint">{{ "Gunakan email" if branding.language == "id" else "Use your" }} @{{ allowed_domain }}</p>
+                {% endif %}
+
+                {% if registration_mode == "code" %}
+                <label for="access_code">{{ "Kode akses sekolah" if branding.language == "id" else "School access code" }}</label>
+                {{ form.access_code(id="access_code", placeholder="Masukkan kode dari sekolah", autocomplete="off", required=true) }}
+                {% endif %}
+
+                <label for="password">{{ "Kata sandi" if branding.language == "id" else "Password" }}</label>
+                {{ form.password(id="password", placeholder=("Minimal " ~ min_password_length ~ " karakter" if branding.language == "id" else "At least " ~ min_password_length ~ " characters"), autocomplete="new-password", required=true) }}
+
+                <label for="confirm_password">{{ "Konfirmasi kata sandi" if branding.language == "id" else "Confirm password" }}</label>
+                {{ form.confirm_password(id="confirm_password", placeholder=("Ulangi kata sandi" if branding.language == "id" else "Repeat password"), autocomplete="new-password", required=true) }}
+
+                <button class="primary-button full-button" type="submit" style="margin-top: 14px;">
+                    {{ "Daftar" if branding.language == "id" else "Create account" }} <span>→</span>
+                </button>
+            </form>
+
+            <p class="demo-note">
+                {{ "Sudah punya akun?" if branding.language == "id" else "Already have an account?" }}
+                <a class="auth-link" href="{{ url_for('auth.login') }}">{{ "Masuk di sini" if branding.language == "id" else "Sign in" }}</a>
+            </p>
+        </section>
+    </main>
+</body>
+</html>

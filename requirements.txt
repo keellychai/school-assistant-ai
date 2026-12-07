@@ -10,7 +10,7 @@ SQLAlchemy==2.1.9
 Flask-Migrate==4.1.0
 alembic==1.20.1
 # For Supabase / PostgreSQL in production, uncomment:
-# psycopg[binary]==3.2.13
+psycopg[binary]==3.2.13
 
 # Auth & security
 Flask-Login==0.6.3
